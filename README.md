@@ -540,55 +540,7 @@ Chi tiết:
 
 ---
 
-## 9. Giới hạn hiện tại và lộ trình
 
-### Giới hạn của bản MVP
-
-- `LocalSigningProvider` lưu khóa ký đã mã hóa nhưng vẫn xuất được; chỉ dùng cho môi trường phát triển.
-- Chính sách duyệt viết trong mã Python, chưa có giao diện để từng doanh nghiệp tự cấu hình.
-- Rate limit chạy trong tiến trình (Nginx thêm một lớp), chưa phân tán.
-- Nhật ký kiểm toán phát hiện được giả mạo nhưng chưa neo ra kho lưu trữ bất biến bên ngoài.
-- Yêu cầu đổi tài khoản người thụ hưởng đã được ghi nhận nhưng chưa có bước phê duyệt riêng.
-- **Chưa xác minh được tài khoản người nhận có thực sự thuộc nhà cung cấp.**
-- Xét duyệt doanh nghiệp là thủ công; chưa kết nối nhà cung cấp KYB/KYC bên ngoài.
-- payOS SDK và worker đối soát đã có, nhưng chưa có tài khoản thật, chưa nghiệm thu thật, chưa đối soát với sao kê ngân hàng và chưa có quy trình hoàn tiền. Các cổng an toàn mặc định đều ở trạng thái đóng.
-- PDF tải lên chỉ được băm, chưa quét mã độc.
-- Root public key được tạo khi khởi động lần đầu, chưa qua nghi thức phân phối khóa cho production.
-- MinIO được biên dịch từ mã nguồn community đã lưu trữ; production nên dùng kho S3 tương thích có hỗ trợ.
-
-### Lộ trình kỹ thuật
-
-1. Thay khóa ký cục bộ bằng HSM/KMS không xuất được khóa, có nghi thức quản lý khóa hai người.
-2. Lưu chính sách duyệt theo từng tổ chức, có phiên bản; thêm bước duyệt khi đổi tài khoản người thụ hưởng.
-3. Chuyển phiên và rate limit sang Redis; quản lý thiết bị/phiên; MFA chống phishing (passkey).
-4. Xuất checkpoint nhật ký đã ký ra kho WORM/SIEM, kiểm tra chuỗi liên tục.
-5. Quét file bằng ClamAV/CDR, object lock, sao lưu mã hóa, diễn tập khôi phục thảm họa.
-6. TLS do CA quản lý, CSP cho frontend, quản lý secret tập trung, SAST/DAST/quét dependency và container.
-7. Đánh giá mật mã/giao thức, kiểm thử xâm nhập đa tenant, kiểm thử tải, diễn tập ứng phó sự cố.
-
-### Lộ trình sản phẩm (dự kiến)
-
-```mermaid
-timeline
-    title Kế hoạch 36 tháng sau MVP
-    Tháng 1–3 : Sẵn sàng pilot
-              : Duyệt khi đổi tài khoản người nhận
-              : Việt hóa PDF, chuyển khóa ký sang KMS
-              : Kiểm thử bảo mật độc lập
-              : Nghiệm thu payOS thật
-    Tháng 4–18 : Pilot và mở rộng
-               : Pilot với 5 doanh nghiệp
-               : Chính sách duyệt tùy chỉnh
-               : eKYB, passkey, xác minh tài khoản người nhận
-    Tháng 19–36 : Hệ sinh thái
-                : API công khai
-                : Tích hợp phần mềm kế toán và ngân hàng
-                : Pentest, hướng tới ISO/IEC 27001
-```
-
-Đây là kế hoạch của nhóm, không phải kết quả đã đạt được.
-
----
 
 ## 10. Tài liệu liên quan
 
