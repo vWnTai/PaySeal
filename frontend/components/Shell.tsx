@@ -219,7 +219,7 @@ export function Shell({
           )}
         </div>
         <nav
-          className="mt-6 flex-1 space-y-6 overflow-y-auto px-4 pb-4"
+          className="sidebar-scroll mt-6 flex-1 space-y-6 overflow-y-auto px-4 pb-4"
           aria-label="Điều hướng chính"
         >
           <div>

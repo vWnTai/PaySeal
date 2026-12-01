@@ -64,6 +64,25 @@ body {
   .workspace-sidebar {
     background: radial-gradient(ellipse at 0% 0%, #1d4a42, transparent 65%), #102b29;
   }
+  @supports not selector(::-webkit-scrollbar) {
+    .sidebar-scroll {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+    }
+  }
+  .sidebar-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sidebar-scroll::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .sidebar-scroll::-webkit-scrollbar-button {
+    display: none;
+  }
   .surface-muted {
     @apply rounded-xl border border-slate-200 bg-slate-50/80;
   }
