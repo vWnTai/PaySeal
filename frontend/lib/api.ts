@@ -37,7 +37,7 @@ const messages: Record<string, string> = {
   "Live transfers require a numeric account number":
     "Chi tiền VND cần số tài khoản ngân hàng chỉ gồm chữ số, dài từ 4 đến 34 số.",
   "Live transfers require a post-verification signature":
-    "Cần tạo và ký lại yêu cầu sau khi hồ sơ doanh nghiệp đã được xét duyệt. Chữ ký demo hoặc chữ ký cũ chưa đủ điều kiện chi tiền thật.",
+    "Cần tạo và ký lại yêu cầu sau khi hồ sơ doanh nghiệp đã được xét duyệt. Chữ ký cũ chưa đủ điều kiện chi tiền thật.",
   "Live payments are not ready":
     "Chưa đủ điều kiện giao dịch thật. Xem mục Kết nối thanh toán để biết phần còn thiếu.",
   "Payment channel is not connected": "Tổ chức chưa kết nối kênh thanh toán phù hợp.",
@@ -63,7 +63,7 @@ const messages: Record<string, string> = {
   "Only the current approved verification can be revoked":
     "Chỉ có thể thu hồi hồ sơ được chấp thuận hiện tại. Hãy tải lại danh sách.",
   "Business verification required for transfers":
-    "Doanh nghiệp cần có hồ sơ được xét duyệt và còn hiệu lực trước khi tạo lệnh chuyển. Dữ liệu demo không được tính là xác minh thực tế.",
+    "Doanh nghiệp cần có hồ sơ được xét duyệt và còn hiệu lực trước khi tạo lệnh chuyển.",
   "Organization is suspended": "Tổ chức đang bị tạm ngưng.",
   "Maker cannot initiate their own transfer":
     "Người tạo yêu cầu không được tự tạo lệnh chuyển cho yêu cầu đó. Hãy nhờ người phê duyệt độc lập.",

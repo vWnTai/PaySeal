@@ -7,10 +7,12 @@ import { Feedback } from "@/components/Feedback";
 import { Icon } from "@/components/Icon";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { normalizeSearch } from "@/lib/payment";
+import { useMembership } from "@/components/SessionProvider";
 import type { Beneficiary } from "@/types";
 
 export default function Beneficiaries() {
   const { data, error, loading, reload } = useApiQuery<Beneficiary[]>("/beneficiaries");
+  const { can } = useMembership();
   const [query, setQuery] = useState("");
   const items = (data || []).filter((item) =>
     normalizeSearch(item.name + " " + item.bank_code + " " + item.account_masked).includes(
@@ -22,10 +24,12 @@ export default function Beneficiaries() {
       title="Người thụ hưởng"
       description="Quản lý tài khoản nhận tiền đã đăng ký trong tổ chức."
       action={
-        <Link href="/beneficiaries/new" className="btn-primary w-full sm:w-auto">
-          <Icon name="plus" size={18} />
-          Thêm người thụ hưởng
-        </Link>
+        can("manageBeneficiaries") && (
+          <Link href="/beneficiaries/new" className="btn-primary w-full sm:w-auto">
+            <Icon name="plus" size={18} />
+            Thêm người thụ hưởng
+          </Link>
+        )
       }
     >
       {data && data.length > 0 && (
@@ -61,11 +65,11 @@ export default function Beneficiaries() {
             <button type="button" className="btn-secondary" onClick={() => setQuery("")}>
               Xóa tìm kiếm
             </button>
-          ) : (
+          ) : can("manageBeneficiaries") ? (
             <Link href="/beneficiaries/new" className="btn-primary">
               Thêm người thụ hưởng
             </Link>
-          )
+          ) : undefined
         }
       />
       <div className="stagger grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

@@ -7,10 +7,13 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { Icon } from "@/components/Icon";
 import { formatMoney } from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
+import { useMembership } from "@/components/SessionProvider";
+import { canDecide } from "@/lib/roles";
 import type { Payment } from "@/types";
 
 export default function Dashboard() {
   const { data, error, loading, reload } = useApiQuery<Payment[]>("/payment-requests");
+  const { userId, role, can } = useMembership();
   const items = data || [];
   const now = new Date();
   const monthCount = items.filter((p) => {
@@ -19,6 +22,33 @@ export default function Dashboard() {
   }).length;
   const pending = items.filter((p) => p.status === "PENDING_APPROVAL");
   const approved = items.filter((p) => p.status === "APPROVED");
+  // Chỉ đếm những việc chính người đang xem được phép làm.
+  const viewer = { userId, role };
+  const todo = [
+    {
+      count: items.filter(
+        (p) => p.status === "DRAFT" && (p.maker_id === userId || role === "OWNER"),
+      ).length,
+      label: "bản nháp cần gửi phê duyệt",
+      href: "/payment-requests?status=DRAFT",
+      show: can("createPayment"),
+    },
+    {
+      count: items.filter((p) => canDecide(p, viewer)).length,
+      label: "yêu cầu chờ bạn duyệt",
+      href: "/approvals",
+      show: can("decidePayment"),
+    },
+    {
+      count: approved.length,
+      label: "yêu cầu chờ ký",
+      href: "/payment-requests?status=APPROVED",
+      show: can("signPayment"),
+    },
+  ].filter((item) => item.show && item.count > 0);
+  const myWaiting = items.filter(
+    (p) => p.maker_id === userId && (p.status === "PENDING_APPROVAL" || p.status === "APPROVED"),
+  ).length;
   const stats = [
     {
       label: "Tạo trong tháng",
@@ -32,7 +62,7 @@ export default function Dashboard() {
       value: pending.length,
       icon: "clock" as const,
       tone: "bg-amber-50 text-amber-700",
-      href: "/approvals",
+      href: can("decidePayment") ? "/approvals" : "/payment-requests?status=PENDING_APPROVAL",
     },
     {
       label: "Sẵn sàng ký",
@@ -54,10 +84,12 @@ export default function Dashboard() {
       title="Tổng quan"
       description="Theo dõi yêu cầu thanh toán và xử lý những việc cần làm."
       action={
-        <Link className="btn-primary w-full sm:w-auto" href="/payment-requests/new">
-          <Icon name="plus" size={18} />
-          Tạo yêu cầu
-        </Link>
+        can("createPayment") && (
+          <Link className="btn-primary w-full sm:w-auto" href="/payment-requests/new">
+            <Icon name="plus" size={18} />
+            Tạo yêu cầu
+          </Link>
+        )
       }
     >
       <Feedback loading={loading} error={error} retry={reload} />
@@ -85,22 +117,35 @@ export default function Dashboard() {
               </Link>
             ))}
           </section>
-          {(pending.length > 0 || approved.length > 0) && (
-            <section className="mt-6 rounded-2xl border border-teal-200 bg-teal-50 p-5 sm:flex sm:items-center sm:justify-between sm:gap-5">
-              <div>
-                <p className="eyebrow">Cần xử lý</p>
-                <h2 className="mt-1 text-lg font-bold text-slate-900">
-                  {pending.length} yêu cầu chờ duyệt · {approved.length} yêu cầu chờ ký
-                </h2>
-                <p className="muted mt-1">Mở từng yêu cầu để xem thông tin trước khi quyết định.</p>
-              </div>
-              <Link
-                href={pending.length ? "/approvals" : "/payment-requests?status=APPROVED"}
-                className="btn-secondary mt-4 w-full sm:mt-0 sm:w-auto"
-              >
-                Xem yêu cầu <Icon name="arrowRight" size={18} />
-              </Link>
+          {todo.length > 0 ? (
+            <section className="mt-6 rounded-2xl border border-teal-200 bg-teal-50 p-5">
+              <p className="eyebrow">Việc của bạn</p>
+              <ul className="mt-3 space-y-2">
+                {todo.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      className="flex items-center justify-between gap-4 rounded-xl bg-white/70 px-4 py-3 font-semibold text-slate-900 hover:bg-white"
+                    >
+                      <span>
+                        <strong className="text-teal-700">{item.count}</strong> {item.label}
+                      </span>
+                      <Icon name="arrowRight" size={17} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </section>
+          ) : (
+            myWaiting > 0 && (
+              <section className="mt-6 flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-amber-900">
+                <Icon name="clock" size={20} className="mt-0.5 shrink-0" />
+                <p>
+                  <strong>{myWaiting}</strong> yêu cầu bạn tạo đang chờ người duyệt xử lý. Bạn không
+                  cần làm gì thêm lúc này.
+                </p>
+              </section>
+            )
           )}
           <section className="card mt-6">
             <div className="mb-5 flex items-center justify-between gap-3">
@@ -115,10 +160,18 @@ export default function Dashboard() {
             {items.length === 0 ? (
               <div className="rounded-xl bg-slate-50 px-5 py-10 text-center">
                 <p className="font-semibold">Chưa có yêu cầu thanh toán</p>
-                <p className="muted mt-1">Tạo yêu cầu đầu tiên để bắt đầu quy trình xác nhận.</p>
-                <Link href="/payment-requests/new" className="btn-primary mt-5">
-                  Tạo yêu cầu
-                </Link>
+                {can("createPayment") ? (
+                  <>
+                    <p className="muted mt-1">
+                      Tạo yêu cầu đầu tiên để bắt đầu quy trình xác nhận.
+                    </p>
+                    <Link href="/payment-requests/new" className="btn-primary mt-5">
+                      Tạo yêu cầu
+                    </Link>
+                  </>
+                ) : (
+                  <p className="muted mt-1">Yêu cầu do người lập lệnh tạo sẽ xuất hiện ở đây.</p>
+                )}
               </div>
             ) : (
               <div className="divide-y divide-slate-100">

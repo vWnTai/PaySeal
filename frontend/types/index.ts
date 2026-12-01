@@ -14,6 +14,9 @@ export type Payment = {
   created_at: string;
   approvals_required: number;
   approvals_completed: number;
+  approved_by: string[];
+  maker_id: string;
+  maker_name?: string | null;
   recent_mfa_required: boolean;
   public_url?: string | null;
 };

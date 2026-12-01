@@ -40,6 +40,8 @@ export default function TransfersPage() {
   const eligible = (payments.data || []).filter(
     (item) =>
       item.status === "SIGNED" &&
+      // Backend không cho người tạo yêu cầu tự chi tiền cho yêu cầu của mình.
+      item.maker_id !== user?.id &&
       new Date(item.expires_at) > new Date() &&
       !(history.data || []).some(
         (transfer) =>
@@ -203,8 +205,7 @@ export default function TransfersPage() {
         <section className="card mb-5">
           <h2 className="section-title">Cần hoàn tất xác minh doanh nghiệp</h2>
           <p className="muted mt-2">
-            Chỉ hồ sơ đã được xét duyệt độc lập và còn hiệu lực mới tạo được lệnh. Tổ chức demo
-            không tự động được cấp quyền này.
+            Chỉ hồ sơ đã được xét duyệt độc lập và còn hiệu lực mới tạo được lệnh.
           </p>
           <Link href="/organization/verification" className="btn-secondary mt-4">
             Xem hồ sơ xác minh

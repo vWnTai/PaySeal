@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { usePathname, useRouter } from "next/navigation";
 import { api, session } from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
+import { can, roleLabels, type Permission } from "@/lib/roles";
 import type { Organization, User } from "@/types";
 
 type SessionContextValue = {
@@ -69,4 +70,21 @@ export function useSession() {
   const context = useContext(SessionContext);
   if (!context) throw new Error("useSession must be used inside SessionProvider.");
   return context;
+}
+
+/** Vai trò của người dùng trong tổ chức đang chọn. Chỉ dùng để ẩn/hiện giao diện. */
+export function useMembership() {
+  const { user } = useSession();
+  const [organizationId, setOrganizationId] = useState("");
+  useEffect(() => {
+    setOrganizationId(session().organizationId);
+  }, [user]);
+  const role = user?.organizations.find((item) => item.id === organizationId)?.role;
+  return {
+    user,
+    userId: user?.id,
+    role,
+    roleLabel: role ? roleLabels[role] || role : "",
+    can: (permission: Permission) => can(role, permission),
+  };
 }

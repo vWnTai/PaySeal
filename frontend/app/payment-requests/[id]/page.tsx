@@ -12,9 +12,10 @@ import { useApiQuery } from "@/lib/useApiQuery";
 import { requestKey } from "@/lib/requestKey";
 import { LoadingButton } from "@/components/LoadingButton";
 import { PaymentProgress } from "@/components/PaymentProgress";
+import { useMembership } from "@/components/SessionProvider";
+import { nextStep, type PaymentAction as Action } from "@/lib/roles";
 import type { Payment } from "@/types";
 
-type Action = "submit" | "approve" | "reject" | "sign" | "revoke";
 const actionLabels: Record<Action, string> = {
   submit: "Gửi phê duyệt",
   approve: "Phê duyệt",
@@ -39,6 +40,7 @@ export default function PaymentDetail() {
   const [comment, setComment] = useState("");
   const [downloading, setDownloading] = useState(false);
   const [signKey] = useState(requestKey);
+  const { userId, role, roleLabel } = useMembership();
 
   async function execute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -105,16 +107,8 @@ export default function PaymentDetail() {
     );
   const isLocalUrl =
     item.public_url && /https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/i.test(item.public_url);
-  const actions: Action[] =
-    item.status === "DRAFT"
-      ? ["submit"]
-      : item.status === "PENDING_APPROVAL"
-        ? ["approve", "reject"]
-        : item.status === "APPROVED"
-          ? ["sign"]
-          : item.status === "SIGNED"
-            ? ["revoke"]
-            : [];
+  const step = nextStep(item, { userId, role });
+  const actions = step.actions;
   return (
     <Shell
       title={item.invoice_reference}
@@ -164,6 +158,10 @@ export default function PaymentDetail() {
                 label="Đã phê duyệt"
                 value={item.approvals_completed + " / " + item.approvals_required}
               />
+              <Info
+                label="Người tạo"
+                value={(item.maker_name || "Không rõ") + (step.isMaker ? " (bạn)" : "")}
+              />
               <Info label="Mã yêu cầu" value={item.id} />
             </dl>
           </section>
@@ -207,23 +205,29 @@ export default function PaymentDetail() {
           )}
         </div>
         <aside className="card h-fit">
-          <h2 className="section-title">Bước tiếp theo</h2>
-          <p className="muted mt-1">
-            {item.status === "DRAFT"
-              ? "Gửi yêu cầu để bắt đầu phê duyệt."
-              : item.status === "PENDING_APPROVAL"
-                ? "Xem kỹ số tiền và người nhận trước khi quyết định."
-                : item.status === "APPROVED"
-                  ? "Ký yêu cầu để phát hành PDF có thể xác minh."
-                  : item.status === "SIGNED"
-                    ? "Tải PDF và chia sẻ cùng liên kết xác minh."
-                    : "Yêu cầu này không còn thao tác tiếp theo."}
-          </p>
+          <div className="flex items-start justify-between gap-3">
+            <h2 className="section-title">Bước tiếp theo</h2>
+            {roleLabel && (
+              <span className="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
+                {roleLabel}
+              </span>
+            )}
+          </div>
+          {step.kind === "waiting" ? (
+            <div className="mt-4 flex gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+              <Icon name="clock" size={20} className="mt-0.5 shrink-0" />
+              <p>{step.message}</p>
+            </div>
+          ) : (
+            <p className="muted mt-1">{step.message}</p>
+          )}
           {item.status === "SIGNED" && (
             <div className="mt-5 space-y-3">
-              <Link href={"/transfers?payment=" + item.id} className="btn-secondary w-full">
-                Chuyển tiền thử nghiệm <Icon name="arrowRight" size={17} />
-              </Link>
+              {step.canTransfer && (
+                <Link href={"/transfers?payment=" + item.id} className="btn-secondary w-full">
+                  Chi tiền cho yêu cầu này <Icon name="arrowRight" size={17} />
+                </Link>
+              )}
               <LoadingButton
                 type="button"
                 busy={downloading}
