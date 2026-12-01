@@ -71,6 +71,8 @@ const messages: Record<string, string> = {
     "Chỉ yêu cầu đã ký, chữ ký hợp lệ và còn hiệu lực mới được tạo lệnh chuyển.",
   "Signed payment has expired": "Yêu cầu đã ký đã hết hiệu lực.",
   "Sandbox transfers support VND only": "Chuyển tiền thử nghiệm hiện chỉ hỗ trợ VND.",
+  "date_to must not be before date_from": "Ngày kết thúc phải sau hoặc trùng ngày bắt đầu.",
+  "Reporting period cannot exceed 366 days": "Kỳ báo cáo tối đa 366 ngày.",
   "Live transfers are not configured":
     "Chưa có tích hợp chuyển tiền thật. Hệ thống đã chặn thao tác này.",
   "Transfers are disabled": "Chức năng chuyển tiền đang được tắt.",

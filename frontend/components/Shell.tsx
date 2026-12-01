@@ -21,6 +21,8 @@ const mainLinks: NavLink[] = [
   { href: "/transfers", label: "Chi tiền", icon: "arrowRight", permission: "viewTransfers" },
 ];
 const adminLinks: NavLink[] = [
+  { href: "/alerts", label: "Cảnh báo", icon: "alert", permission: "viewAlerts" },
+  { href: "/reports", label: "Báo cáo", icon: "download", permission: "exportReport" },
   { href: "/organization", label: "Tổ chức", icon: "building" },
   { href: "/organization/members", label: "Thành viên", icon: "users", permission: "viewMembers" },
   { href: "/audit", label: "Lịch sử hoạt động", icon: "history", permission: "viewAudit" },

@@ -27,6 +27,8 @@ const permissions = {
   viewMembers: ["OWNER", "AUDITOR"],
   viewAudit: ["OWNER", "AUDITOR"],
   viewPaymentChannels: ["OWNER", "AUDITOR"],
+  exportReport: ["OWNER", "APPROVER"],
+  viewAlerts: ["OWNER", "APPROVER", "AUDITOR"],
 } satisfies Record<string, Role[]>;
 
 export type Permission = keyof typeof permissions;

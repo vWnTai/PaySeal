@@ -215,6 +215,7 @@ def patch_member(
     organization_id: uuid.UUID,
     member_id: uuid.UUID,
     data: MemberPatch,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -227,9 +228,26 @@ def patch_member(
     if member is None:
         raise HTTPException(404, "Member not found")
     try:
-        member.role = Role(data.role)
+        new_role = Role(data.role)
     except ValueError as exc:
         raise HTTPException(422, "Invalid role") from exc
+    old_role = member.role
+    member.role = new_role
+    if old_role != new_role:
+        add_audit_event(
+            db,
+            organization_id=organization_id,
+            actor_id=user.id,
+            event_type="CHANGE_MEMBER_ROLE",
+            object_type="membership",
+            object_id=str(member.id),
+            data={
+                "user_id": str(member.user_id),
+                "old_role": old_role.value,
+                "new_role": new_role.value,
+            },
+            correlation_id=request.state.correlation_id,
+        )
     db.commit()
     return {"id": member.id, "user_id": member.user_id, "role": member.role.value}
 

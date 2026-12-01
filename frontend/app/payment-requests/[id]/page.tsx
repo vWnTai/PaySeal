@@ -14,7 +14,8 @@ import { LoadingButton } from "@/components/LoadingButton";
 import { PaymentProgress } from "@/components/PaymentProgress";
 import { useMembership } from "@/components/SessionProvider";
 import { nextStep, type PaymentAction as Action } from "@/lib/roles";
-import type { Payment } from "@/types";
+import { AlertList } from "@/components/AlertList";
+import type { AlertsResponse, Payment } from "@/types";
 
 const actionLabels: Record<Action, string> = {
   submit: "Gửi phê duyệt",
@@ -40,7 +41,8 @@ export default function PaymentDetail() {
   const [comment, setComment] = useState("");
   const [downloading, setDownloading] = useState(false);
   const [signKey] = useState(requestKey);
-  const { userId, role, roleLabel } = useMembership();
+  const { userId, role, roleLabel, can } = useMembership();
+  const alerts = useApiQuery<AlertsResponse>(can("viewAlerts") ? "/alerts?payment_id=" + id : null);
 
   async function execute(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -141,6 +143,22 @@ export default function PaymentDetail() {
       )}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_330px]">
         <div className="space-y-5">
+          {alerts.data && alerts.data.alerts.length > 0 && (
+            <section className="card border-amber-200">
+              <div className="flex items-center gap-2">
+                <span className="grid h-9 w-9 place-items-center rounded-lg bg-amber-50 text-amber-700">
+                  <Icon name="alert" size={20} />
+                </span>
+                <h2 className="section-title">Cảnh báo cho yêu cầu này</h2>
+              </div>
+              <p className="muted mt-2">
+                Dấu hiệu cần xem lại trước khi quyết định, không phải kết luận vi phạm.
+              </p>
+              <div className="mt-3">
+                <AlertList alerts={alerts.data.alerts} linkPayments={false} />
+              </div>
+            </section>
+          )}
           <section className="card">
             <h2 className="section-title">Chi tiết thanh toán</h2>
             <dl className="mt-5 grid gap-5 sm:grid-cols-2">

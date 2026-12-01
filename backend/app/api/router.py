@@ -9,6 +9,7 @@ from app.api import (
     payment_integrations,
     payments,
     public,
+    reports,
     transfers,
 )
 
@@ -22,3 +23,4 @@ api_router.include_router(audit.router)
 api_router.include_router(business_verification.router)
 api_router.include_router(transfers.router)
 api_router.include_router(payment_integrations.router)
+api_router.include_router(reports.router)
