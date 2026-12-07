@@ -37,7 +37,7 @@ const messages: Record<string, string> = {
   "Live transfers require a numeric account number":
     "Chi tiền VND cần số tài khoản ngân hàng chỉ gồm chữ số, dài từ 4 đến 34 số.",
   "Live transfers require a post-verification signature":
-    "Cần tạo và ký lại yêu cầu sau khi hồ sơ doanh nghiệp đã được xét duyệt. Chữ ký demo hoặc chữ ký cũ chưa đủ điều kiện chi tiền thật.",
+    "Cần tạo và ký lại yêu cầu sau khi hồ sơ doanh nghiệp đã được xét duyệt. Chữ ký cũ chưa đủ điều kiện chi tiền thật.",
   "Live payments are not ready":
     "Chưa đủ điều kiện giao dịch thật. Xem mục Kết nối thanh toán để biết phần còn thiếu.",
   "Payment channel is not connected": "Tổ chức chưa kết nối kênh thanh toán phù hợp.",
@@ -63,7 +63,7 @@ const messages: Record<string, string> = {
   "Only the current approved verification can be revoked":
     "Chỉ có thể thu hồi hồ sơ được chấp thuận hiện tại. Hãy tải lại danh sách.",
   "Business verification required for transfers":
-    "Doanh nghiệp cần có hồ sơ được xét duyệt và còn hiệu lực trước khi tạo lệnh chuyển. Dữ liệu demo không được tính là xác minh thực tế.",
+    "Doanh nghiệp cần có hồ sơ được xét duyệt và còn hiệu lực trước khi tạo lệnh chuyển.",
   "Organization is suspended": "Tổ chức đang bị tạm ngưng.",
   "Maker cannot initiate their own transfer":
     "Người tạo yêu cầu không được tự tạo lệnh chuyển cho yêu cầu đó. Hãy nhờ người phê duyệt độc lập.",
@@ -71,6 +71,8 @@ const messages: Record<string, string> = {
     "Chỉ yêu cầu đã ký, chữ ký hợp lệ và còn hiệu lực mới được tạo lệnh chuyển.",
   "Signed payment has expired": "Yêu cầu đã ký đã hết hiệu lực.",
   "Sandbox transfers support VND only": "Chuyển tiền thử nghiệm hiện chỉ hỗ trợ VND.",
+  "date_to must not be before date_from": "Ngày kết thúc phải sau hoặc trùng ngày bắt đầu.",
+  "Reporting period cannot exceed 366 days": "Kỳ báo cáo tối đa 366 ngày.",
   "Live transfers are not configured":
     "Chưa có tích hợp chuyển tiền thật. Hệ thống đã chặn thao tác này.",
   "Transfers are disabled": "Chức năng chuyển tiền đang được tắt.",

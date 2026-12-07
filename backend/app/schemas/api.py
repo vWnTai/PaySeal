@@ -160,6 +160,9 @@ class PaymentResponse(BaseModel):
     created_at: datetime
     approvals_required: int
     approvals_completed: int
+    approved_by: list[uuid.UUID] = []
+    maker_id: uuid.UUID
+    maker_name: str | None = None
     recent_mfa_required: bool
     public_url: str | None = None
 

@@ -5,147 +5,267 @@ import { Shell } from "@/components/Shell";
 import { Feedback } from "@/components/Feedback";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Icon } from "@/components/Icon";
+import { MeterRow, MonthlyChart, StatTile } from "@/components/DashboardCharts";
 import { formatMoney } from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
+import { useMembership } from "@/components/SessionProvider";
+import { canDecide } from "@/lib/roles";
+import { compactMoney, monthlyTotals, pipeline, summarize, tiers } from "@/lib/dashboard";
 import type { Payment } from "@/types";
 
 export default function Dashboard() {
   const { data, error, loading, reload } = useApiQuery<Payment[]>("/payment-requests");
+  const { userId, role, can } = useMembership();
   const items = data || [];
   const now = new Date();
-  const monthCount = items.filter((p) => {
-    const created = new Date(p.created_at);
-    return created.getMonth() === now.getMonth() && created.getFullYear() === now.getFullYear();
-  }).length;
-  const pending = items.filter((p) => p.status === "PENDING_APPROVAL");
-  const approved = items.filter((p) => p.status === "APPROVED");
-  const stats = [
+  const stats = summarize(items, now);
+  const months = monthlyTotals(items, now);
+  const stages = pipeline(items);
+  const controls = tiers(items);
+  const stageMax = Math.max(1, ...stages.map((s) => s.count));
+  const tierTotal = Math.max(
+    1,
+    controls.reduce((sum, t) => sum + t.count, 0),
+  );
+
+  // Chỉ đếm những việc chính người đang xem được phép làm.
+  const viewer = { userId, role };
+  const todo = [
     {
-      label: "Tạo trong tháng",
-      value: monthCount,
-      icon: "file" as const,
-      tone: "bg-sky-50 text-sky-700",
-      href: "/payment-requests",
+      count: items.filter(
+        (p) => p.status === "DRAFT" && (p.maker_id === userId || role === "OWNER"),
+      ).length,
+      label: "bản nháp cần gửi phê duyệt",
+      href: "/payment-requests?status=DRAFT",
+      show: can("createPayment"),
     },
     {
-      label: "Chờ phê duyệt",
-      value: pending.length,
-      icon: "clock" as const,
-      tone: "bg-amber-50 text-amber-700",
+      count: items.filter((p) => canDecide(p, viewer)).length,
+      label: "yêu cầu chờ bạn duyệt",
       href: "/approvals",
+      show: can("decidePayment"),
     },
     {
-      label: "Sẵn sàng ký",
-      value: approved.length,
-      icon: "check" as const,
-      tone: "bg-teal-50 text-teal-700",
+      count: items.filter((p) => p.status === "APPROVED").length,
+      label: "yêu cầu chờ ký",
       href: "/payment-requests?status=APPROVED",
+      show: can("signPayment"),
     },
-    {
-      label: "Đã ký",
-      value: items.filter((p) => p.status === "SIGNED").length,
-      icon: "shield" as const,
-      tone: "bg-emerald-50 text-emerald-700",
-      href: "/payment-requests?status=SIGNED",
-    },
-  ];
+  ].filter((item) => item.show && item.count > 0);
+  const myWaiting = items.filter(
+    (p) => p.maker_id === userId && (p.status === "PENDING_APPROVAL" || p.status === "APPROVED"),
+  ).length;
+
   return (
     <Shell
       title="Tổng quan"
-      description="Theo dõi yêu cầu thanh toán và xử lý những việc cần làm."
+      description="Theo dõi dòng chi, quy trình duyệt và những việc cần xử lý."
       action={
-        <Link className="btn-primary w-full sm:w-auto" href="/payment-requests/new">
-          <Icon name="plus" size={18} />
-          Tạo yêu cầu
-        </Link>
+        can("createPayment") && (
+          <Link className="btn-primary w-full sm:w-auto" href="/payment-requests/new">
+            <Icon name="plus" size={18} />
+            Tạo yêu cầu
+          </Link>
+        )
       }
     >
       <Feedback loading={loading} error={error} retry={reload} />
       {!loading && !error && (
-        <>
-          <section
-            className="stagger grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
-            aria-label="Thống kê"
-          >
-            {stats.map((stat) => (
-              <Link href={stat.href} className="stat-card !p-4 sm:!p-6" key={stat.label}>
-                <div>
-                  <p className="text-sm font-medium text-slate-500">{stat.label}</p>
-                  <p className="mt-3 text-3xl font-bold tracking-tight text-slate-900">
-                    {stat.value}
-                  </p>
-                </div>
-                <span
-                  className={
-                    "hidden h-11 w-11 shrink-0 place-items-center rounded-xl sm:grid " + stat.tone
-                  }
-                >
-                  <Icon name={stat.icon} size={21} />
-                </span>
-              </Link>
-            ))}
-          </section>
-          {(pending.length > 0 || approved.length > 0) && (
-            <section className="mt-6 rounded-2xl border border-teal-200 bg-teal-50 p-5 sm:flex sm:items-center sm:justify-between sm:gap-5">
+        <div className="space-y-6">
+          {todo.length > 0 ? (
+            <section className="flex flex-col gap-4 rounded-2xl bg-[#102b29] p-5 text-white sm:p-6 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <p className="eyebrow">Cần xử lý</p>
-                <h2 className="mt-1 text-lg font-bold text-slate-900">
-                  {pending.length} yêu cầu chờ duyệt · {approved.length} yêu cầu chờ ký
-                </h2>
-                <p className="muted mt-1">Mở từng yêu cầu để xem thông tin trước khi quyết định.</p>
+                <p className="text-xs font-bold uppercase tracking-[0.16em] text-teal-200">
+                  Việc của bạn
+                </p>
+                <p className="mt-1 text-lg font-bold">
+                  {todo.reduce((sum, item) => sum + item.count, 0)} việc đang chờ bạn xử lý
+                </p>
               </div>
-              <Link
-                href={pending.length ? "/approvals" : "/payment-requests?status=APPROVED"}
-                className="btn-secondary mt-4 w-full sm:mt-0 sm:w-auto"
-              >
-                Xem yêu cầu <Icon name="arrowRight" size={18} />
-              </Link>
-            </section>
-          )}
-          <section className="card mt-6">
-            <div className="mb-5 flex items-center justify-between gap-3">
-              <div>
-                <h2 className="section-title">Yêu cầu gần đây</h2>
-                <p className="muted mt-1">Các giao dịch mới nhất trong tổ chức.</p>
-              </div>
-              <Link href="/payment-requests" className="btn-quiet shrink-0">
-                Xem tất cả <Icon name="arrowRight" size={17} />
-              </Link>
-            </div>
-            {items.length === 0 ? (
-              <div className="rounded-xl bg-slate-50 px-5 py-10 text-center">
-                <p className="font-semibold">Chưa có yêu cầu thanh toán</p>
-                <p className="muted mt-1">Tạo yêu cầu đầu tiên để bắt đầu quy trình xác nhận.</p>
-                <Link href="/payment-requests/new" className="btn-primary mt-5">
-                  Tạo yêu cầu
-                </Link>
-              </div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {items.slice(0, 6).map((p) => (
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                {todo.map((item) => (
                   <Link
-                    href={"/payment-requests/" + p.id}
-                    key={p.id}
-                    className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 hover:bg-slate-50/60 sm:flex-row sm:items-center sm:justify-between"
+                    key={item.href}
+                    href={item.href}
+                    className="inline-flex items-center justify-between gap-3 rounded-xl bg-white/10 px-4 py-2.5 text-sm font-semibold transition hover:bg-white/20"
                   >
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold text-slate-900">{p.invoice_reference}</p>
-                      <p className="muted mt-1 truncate">
-                        {p.beneficiary_name} · {new Date(p.created_at).toLocaleDateString("vi-VN")}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between gap-4 sm:justify-end">
-                      <span className="font-bold text-slate-900">
-                        {formatMoney(p.amount_minor, p.currency)}
-                      </span>
-                      <StatusBadge status={p.status} />
-                    </div>
+                    <span>
+                      <strong className="text-teal-200">{item.count}</strong> {item.label}
+                    </span>
+                    <Icon name="arrowRight" size={16} />
                   </Link>
                 ))}
               </div>
-            )}
+            </section>
+          ) : (
+            myWaiting > 0 && (
+              <section className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-5 text-slate-700">
+                <Icon name="clock" size={20} className="mt-0.5 shrink-0 text-teal-700" />
+                <p>
+                  <strong>{myWaiting}</strong> yêu cầu bạn tạo đang chờ người duyệt xử lý. Bạn không
+                  cần làm gì thêm lúc này.
+                </p>
+              </section>
+            )
+          )}
+
+          <section
+            className="stagger grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
+            aria-label="Chỉ số"
+          >
+            <StatTile
+              label="Chứng từ đang hiệu lực"
+              value={compactMoney(stats.activeValue)}
+              icon="shield"
+              href="/payment-requests?status=SIGNED"
+            />
+            <StatTile
+              label="Chờ phê duyệt"
+              value={String(stats.pendingCount)}
+              icon="clock"
+              href={
+                can("decidePayment") ? "/approvals" : "/payment-requests?status=PENDING_APPROVAL"
+              }
+            />
+            <StatTile
+              label="Tạo trong tháng"
+              value={String(stats.monthCount)}
+              icon="file"
+              href="/payment-requests"
+            />
+            <StatTile
+              label="Đã thu hồi / từ chối"
+              value={String(stats.closedCount)}
+              icon="lock"
+              href="/payment-requests?status=REVOKED"
+            />
           </section>
-        </>
+
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
+            <section className="card">
+              <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="section-title">Giá trị yêu cầu theo tháng</h2>
+                  <p className="muted mt-1">
+                    6 tháng gần nhất, theo ngày tạo. Không tính yêu cầu đã thu hồi hoặc từ chối.
+                  </p>
+                </div>
+              </div>
+              <MonthlyChart data={months} />
+            </section>
+
+            <section className="card">
+              <h2 className="section-title">Quy trình duyệt chi</h2>
+              <p className="muted mt-1">Số yêu cầu đang ở từng bước.</p>
+              <div className="mt-4 space-y-1">
+                {stages.map((stage, index) => (
+                  <MeterRow
+                    key={stage.status}
+                    href={"/payment-requests?status=" + stage.status}
+                    badge={
+                      <span className="grid h-8 w-8 place-items-center rounded-full bg-teal-50 text-xs font-bold text-teal-800">
+                        {index + 1}
+                      </span>
+                    }
+                    title={stage.label}
+                    subtitle={stage.hint}
+                    value={stage.count}
+                    share={stage.count / stageMax}
+                  />
+                ))}
+              </div>
+            </section>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.65fr)]">
+            <section className="card">
+              <h2 className="section-title">Theo mức kiểm soát</h2>
+              <p className="muted mt-1">
+                Hệ thống tự áp số người duyệt và MFA theo giá trị lệnh chi.
+              </p>
+              <div className="mt-4 space-y-1">
+                {controls.map((tier) => (
+                  <MeterRow
+                    key={tier.level}
+                    href="/payment-requests"
+                    badge={
+                      <span className="rounded-lg bg-slate-900 px-2 py-1 text-[11px] font-bold text-white">
+                        {tier.title}
+                      </span>
+                    }
+                    title={tier.rule}
+                    subtitle={tier.control}
+                    value={
+                      <>
+                        {tier.count}
+                        <span className="block text-[11px] font-medium text-slate-500">
+                          {compactMoney(tier.value)}
+                        </span>
+                      </>
+                    }
+                    share={tier.count / tierTotal}
+                  />
+                ))}
+              </div>
+            </section>
+
+            <section className="card">
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="section-title">Yêu cầu gần đây</h2>
+                  <p className="muted mt-1">Các lệnh chi mới nhất trong tổ chức.</p>
+                </div>
+                <Link href="/payment-requests" className="btn-quiet shrink-0">
+                  Xem tất cả <Icon name="arrowRight" size={17} />
+                </Link>
+              </div>
+              {items.length === 0 ? (
+                <div className="rounded-xl bg-slate-50 px-5 py-10 text-center">
+                  <p className="font-semibold">Chưa có yêu cầu thanh toán</p>
+                  {can("createPayment") ? (
+                    <>
+                      <p className="muted mt-1">Tạo yêu cầu đầu tiên để bắt đầu quy trình.</p>
+                      <Link href="/payment-requests/new" className="btn-primary mt-5">
+                        Tạo yêu cầu
+                      </Link>
+                    </>
+                  ) : (
+                    <p className="muted mt-1">Yêu cầu do người lập lệnh tạo sẽ xuất hiện ở đây.</p>
+                  )}
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100">
+                  {items.slice(0, 5).map((p) => (
+                    <Link
+                      href={"/payment-requests/" + p.id}
+                      key={p.id}
+                      className="flex items-center gap-4 rounded-lg px-2 py-3.5 transition hover:bg-slate-50"
+                    >
+                      <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-600 sm:grid">
+                        <Icon name="file" size={18} />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate font-semibold text-slate-900">
+                          {p.invoice_reference}
+                        </p>
+                        <p className="muted truncate !text-xs">
+                          {p.beneficiary_name} · {p.maker_name || "—"} ·{" "}
+                          {new Date(p.created_at).toLocaleDateString("vi-VN")}
+                        </p>
+                      </div>
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <span className="font-bold text-slate-900 tabular-nums">
+                          {formatMoney(p.amount_minor, p.currency)}
+                        </span>
+                        <StatusBadge status={p.status} />
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+        </div>
       )}
     </Shell>
   );

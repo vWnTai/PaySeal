@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 from app.api.dependencies import get_current_user
 from app.core.config import settings
 from app.core.database import get_db
+from app.core.errors import InvalidMfaCode
 from app.models.entities import Membership, RefreshSession, User
 from app.schemas.api import (
     LoginRequest,
@@ -124,7 +125,7 @@ def login(
             raise HTTPException(401, "MFA code required")
         secret = encryption_service().decrypt(user.mfa_secret_ciphertext, context=b"payseal-mfa-v1")
         if not pyotp.TOTP(secret).verify(data.totp_code, valid_window=1):
-            raise HTTPException(401, "Invalid MFA code")
+            raise InvalidMfaCode(user.id)
         user.mfa_verified_at = datetime.now(timezone.utc)
     refresh, csrf, _ = _create_session(db, user.id)
     add_audit_event(
@@ -271,7 +272,7 @@ def mfa_verify(
         raise HTTPException(409, "MFA is not enabled")
     secret = encryption_service().decrypt(user.mfa_secret_ciphertext, context=b"payseal-mfa-v1")
     if not pyotp.TOTP(secret).verify(data.code, valid_window=1):
-        raise HTTPException(401, "Invalid MFA code")
+        raise InvalidMfaCode(user.id)
     user.mfa_verified_at = datetime.now(timezone.utc)
     db.commit()
     return {
@@ -288,7 +289,7 @@ def mfa_disable(
         raise HTTPException(409, "MFA is not configured")
     secret = encryption_service().decrypt(user.mfa_secret_ciphertext, context=b"payseal-mfa-v1")
     if not pyotp.TOTP(secret).verify(data.code, valid_window=1):
-        raise HTTPException(401, "Invalid MFA code")
+        raise InvalidMfaCode(user.id)
     user.mfa_enabled, user.mfa_secret_ciphertext, user.mfa_verified_at = (
         False,
         None,

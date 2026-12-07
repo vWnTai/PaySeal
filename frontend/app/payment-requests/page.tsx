@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { formatMoney } from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
 import { normalizeSearch, paymentStatuses } from "@/lib/payment";
+import { useMembership } from "@/components/SessionProvider";
 import type { Payment } from "@/types";
 
 const filters = [
@@ -19,6 +20,7 @@ const PAGE_SIZE = 12;
 
 export default function Payments() {
   const { data, error, loading, reload } = useApiQuery<Payment[]>("/payment-requests");
+  const { can } = useMembership();
   const items = useMemo(() => data || [], [data]);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
@@ -64,10 +66,12 @@ export default function Payments() {
       title="Yêu cầu thanh toán"
       description="Tìm kiếm, theo dõi trạng thái và mở chi tiết từng yêu cầu."
       action={
-        <Link className="btn-primary w-full sm:w-auto" href="/payment-requests/new">
-          <Icon name="plus" size={18} />
-          Tạo yêu cầu
-        </Link>
+        can("createPayment") && (
+          <Link className="btn-primary w-full sm:w-auto" href="/payment-requests/new">
+            <Icon name="plus" size={18} />
+            Tạo yêu cầu
+          </Link>
+        )
       }
     >
       <Feedback loading={loading} error={error} retry={reload} />
@@ -139,11 +143,11 @@ export default function Payments() {
                   <button type="button" onClick={resetFilters} className="btn-secondary">
                     Xóa bộ lọc
                   </button>
-                ) : (
+                ) : can("createPayment") ? (
                   <Link href="/payment-requests/new" className="btn-primary">
                     Tạo yêu cầu đầu tiên
                   </Link>
-                )
+                ) : undefined
               }
             />
           ) : (

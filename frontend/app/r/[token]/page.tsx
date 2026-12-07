@@ -161,18 +161,18 @@ export default function VerifyPage() {
                       {result.organization.name}
                     </p>
                     <p className="mt-1 text-sm text-slate-500">
-                      Mã số thuế: {result.organization.tax_id || "Chưa có"} · Mức xác thực:{" "}
-                      {result.organization.verification_level}
+                      Mã số thuế: {result.organization.tax_id || "Chưa có"}
+                      {result.organization.verification_status !== "DEMO_SEEDED" &&
+                        " · Mức xác thực: " + result.organization.verification_level}
                     </p>
-                    {result.organization.verification_status && (
-                      <p className="mt-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700">
-                        {result.organization.verification_status === "APPROVED"
-                          ? "Doanh nghiệp có hồ sơ đã được PaySeal xét duyệt thủ công và còn hiệu lực."
-                          : result.organization.verification_status === "DEMO_SEEDED"
-                            ? "Doanh nghiệp demo — chưa có hồ sơ được xét duyệt thực tế."
+                    {result.organization.verification_status &&
+                      result.organization.verification_status !== "DEMO_SEEDED" && (
+                        <p className="mt-3 rounded-lg border border-slate-200 bg-white p-3 text-sm text-slate-700">
+                          {result.organization.verification_status === "APPROVED"
+                            ? "Doanh nghiệp có hồ sơ đã được PaySeal xét duyệt thủ công và còn hiệu lực."
                             : "Doanh nghiệp chưa có hồ sơ xác minh còn hiệu lực. Chữ ký hợp lệ không thay thế việc kiểm tra doanh nghiệp."}
-                      </p>
-                    )}
+                        </p>
+                      )}
                   </div>
                   <h2 className="section-title mt-7">Thông tin cần đối chiếu</h2>
                   <dl className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-2">
@@ -202,15 +202,18 @@ export default function VerifyPage() {
                       }
                     />
                   </dl>
-                  {result.warnings.map((w) => (
-                    <p
-                      key={w}
-                      className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
-                    >
-                      <Icon name="alert" size={17} className="mr-2 inline-block align-middle" />
-                      {w}
-                    </p>
-                  ))}
+                  {/* Cảnh báo dữ liệu mẫu từ backend không hiển thị trên giao diện. */}
+                  {result.warnings
+                    .filter((w) => !w.startsWith("Doanh nghiệp demo"))
+                    .map((w) => (
+                      <p
+                        key={w}
+                        className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+                      >
+                        <Icon name="alert" size={17} className="mr-2 inline-block align-middle" />
+                        {w}
+                      </p>
+                    ))}
                 </div>
               )}
             </section>

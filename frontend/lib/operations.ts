@@ -7,8 +7,12 @@ export const verificationLabels: Record<string, string> = {
   EXPIRED: "Xác minh đã hết hạn",
   STALE: "Thông tin đã thay đổi — cần xác minh lại",
   REVOKED: "Xác minh đã bị thu hồi",
-  DEMO_SEEDED: "Dữ liệu demo — chưa xét duyệt thực tế",
 };
+
+/** Dữ liệu mẫu (seed) không hiển thị nhãn trạng thái xác minh trên giao diện. */
+export function showVerificationStatus(status?: string | null) {
+  return status !== "DEMO_SEEDED";
+}
 
 export const transferLabels: Record<string, string> = {
   SUBMITTED: "Đang chờ kết quả thử nghiệm",

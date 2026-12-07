@@ -15,6 +15,9 @@ from fastapi.responses import JSONResponse
 
 from app.api.router import api_router
 from app.core.config import settings
+from app.core.database import get_db
+from app.core.errors import InvalidMfaCode
+from app.services.audit import add_audit_event
 from app.services.runtime import root_authority
 
 
@@ -66,6 +69,33 @@ async def safe_validation_error(_: Request, error: RequestValidationError):
             ]
         },
     )
+
+
+@app.exception_handler(InvalidMfaCode)
+def record_mfa_failure(request: Request, error: InvalidMfaCode):
+    # The request transaction is discarded on failure, so the failed attempt is
+    # recorded in its own transaction. Honour dependency overrides (tests).
+    sessions = app.dependency_overrides.get(get_db, get_db)()
+    db = next(sessions)
+    try:
+        db.rollback()
+        add_audit_event(
+            db,
+            organization_id=None,
+            actor_id=error.user_id,
+            event_type="MFA_FAILED",
+            object_type="user",
+            object_id=str(error.user_id),
+            data={"path": request.url.path},
+            correlation_id=getattr(request.state, "correlation_id", "unknown"),
+        )
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("Could not record MFA failure")
+    finally:
+        sessions.close()
+    return JSONResponse(status_code=error.status_code, content={"detail": error.detail})
 
 
 app.add_middleware(

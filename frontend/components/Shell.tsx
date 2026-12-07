@@ -6,22 +6,33 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon, type IconName } from "@/components/Icon";
 import { api, clearSession, session } from "@/lib/api";
 import { Feedback } from "@/components/Feedback";
-import { useSession } from "@/components/SessionProvider";
+import { useMembership, useSession } from "@/components/SessionProvider";
+import type { Permission } from "@/lib/roles";
 
-const mainLinks: { href: string; label: string; icon: IconName }[] = [
+type NavLink = { href: string; label: string; icon: IconName; permission?: Permission };
+
+// Mục nào có `permission` chỉ hiện với vai trò được phép (khớp quyền ở backend).
+const mainLinks: NavLink[] = [
   { href: "/dashboard", label: "Tổng quan", icon: "grid" },
   { href: "/payment-requests", label: "Yêu cầu thanh toán", icon: "file" },
-  { href: "/approvals", label: "Cần phê duyệt", icon: "check" },
+  { href: "/approvals", label: "Cần phê duyệt", icon: "check", permission: "decidePayment" },
   { href: "/beneficiaries", label: "Người thụ hưởng", icon: "wallet" },
-  { href: "/collections", label: "Thu tiền", icon: "wallet" },
-  { href: "/transfers", label: "Chi tiền", icon: "arrowRight" },
+  { href: "/collections", label: "Thu tiền", icon: "wallet", permission: "viewCollections" },
+  { href: "/transfers", label: "Chi tiền", icon: "arrowRight", permission: "viewTransfers" },
 ];
-const adminLinks: { href: string; label: string; icon: IconName }[] = [
+const adminLinks: NavLink[] = [
+  { href: "/alerts", label: "Cảnh báo", icon: "alert", permission: "viewAlerts" },
+  { href: "/reports", label: "Báo cáo", icon: "download", permission: "exportReport" },
   { href: "/organization", label: "Tổ chức", icon: "building" },
-  { href: "/organization/members", label: "Thành viên", icon: "users" },
-  { href: "/audit", label: "Lịch sử hoạt động", icon: "history" },
+  { href: "/organization/members", label: "Thành viên", icon: "users", permission: "viewMembers" },
+  { href: "/audit", label: "Lịch sử hoạt động", icon: "history", permission: "viewAudit" },
   { href: "/settings/security", label: "Bảo mật", icon: "shield" },
-  { href: "/settings/payments", label: "Kết nối thanh toán", icon: "building" },
+  {
+    href: "/settings/payments",
+    label: "Kết nối thanh toán",
+    icon: "building",
+    permission: "viewPaymentChannels",
+  },
 ];
 
 export function Shell({
@@ -39,6 +50,7 @@ export function Shell({
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, organizations, loading, error, reloadUser } = useSession();
+  const membership = useMembership();
   const [selectedOrg, setSelectedOrg] = useState("");
   const sidebar = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -118,8 +130,9 @@ export function Shell({
     window.location.assign("/dashboard");
   }
 
-  function links(items: typeof mainLinks) {
-    return items.map((item) => {
+  function links(items: NavLink[]) {
+    const allowed = items.filter((item) => !item.permission || membership.can(item.permission));
+    return allowed.map((item) => {
       const active =
         path === item.href || (item.href !== "/organization" && path.startsWith(`${item.href}/`));
       return (
@@ -208,7 +221,7 @@ export function Shell({
           )}
         </div>
         <nav
-          className="mt-6 flex-1 space-y-6 overflow-y-auto px-4 pb-4"
+          className="sidebar-scroll mt-6 flex-1 space-y-6 overflow-y-auto px-4 pb-4"
           aria-label="Điều hướng chính"
         >
           <div>
@@ -243,6 +256,11 @@ export function Shell({
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{user?.full_name || "Tài khoản"}</p>
               <p className="truncate text-xs text-slate-400">{user?.email || "PaySeal"}</p>
+              {membership.roleLabel && (
+                <p className="mt-1 inline-block rounded-full bg-teal-300/15 px-2 py-0.5 text-[11px] font-semibold text-teal-100">
+                  {membership.roleLabel}
+                </p>
+              )}
             </div>
           </div>
           <button
@@ -270,18 +288,28 @@ export function Shell({
             <Icon name="menu" />
           </button>
           <span className="text-lg font-extrabold tracking-tight text-[#102b29]">PaySeal</span>
-          <Link
-            href="/payment-requests/new"
-            aria-label="Tạo yêu cầu"
-            className="rounded-lg bg-teal-50 p-2 text-teal-700"
-          >
-            <Icon name="plus" size={19} />
-          </Link>
+          {membership.can("createPayment") ? (
+            <Link
+              href="/payment-requests/new"
+              aria-label="Tạo yêu cầu"
+              className="rounded-lg bg-teal-50 p-2 text-teal-700"
+            >
+              <Icon name="plus" size={19} />
+            </Link>
+          ) : (
+            <span className="w-9" aria-hidden="true" />
+          )}
         </div>
         <div className="hidden h-16 items-center justify-between border-b border-slate-200/70 bg-white/60 px-10 lg:flex">
           <span className="flex items-center gap-2 text-xs font-medium text-slate-500">
             <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
             {organizations.find((org) => org.id === selectedOrg)?.name || "Không gian làm việc"}
+            {membership.roleLabel && (
+              <>
+                <span className="text-slate-300">·</span>
+                <span className="font-semibold text-slate-700">{membership.roleLabel}</span>
+              </>
+            )}
           </span>
           <Link href="/settings/security" className="btn-quiet text-xs">
             <Icon name="shield" size={16} />

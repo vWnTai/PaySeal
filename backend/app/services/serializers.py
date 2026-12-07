@@ -1,8 +1,8 @@
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models.entities import Approval, Beneficiary, PaymentRequest
+from app.models.entities import Approval, Beneficiary, PaymentRequest, User
 from app.services.payments import current_version
 
 
@@ -21,14 +21,14 @@ def beneficiary_dict(value: Beneficiary) -> dict:
 
 def payment_dict(db: Session, value: PaymentRequest) -> dict:
     version = current_version(db, value)
-    approvals = (
-        db.scalar(
-            select(func.count())
-            .select_from(Approval)
+    approved_by = list(
+        db.scalars(
+            select(Approval.approver_id)
             .where(Approval.payment_request_id == value.id, Approval.decision == "APPROVED")
+            .order_by(Approval.created_at)
         )
-        or 0
     )
+    maker = db.get(User, value.maker_id)
     return {
         "id": value.id,
         "organization_id": value.organization_id,
@@ -44,7 +44,10 @@ def payment_dict(db: Session, value: PaymentRequest) -> dict:
         "expires_at": version.expires_at,
         "created_at": value.created_at,
         "approvals_required": value.approvals_required,
-        "approvals_completed": approvals,
+        "approvals_completed": len(approved_by),
+        "approved_by": approved_by,
+        "maker_id": value.maker_id,
+        "maker_name": maker.full_name if maker else None,
         "recent_mfa_required": value.recent_mfa_required,
         "public_url": f"{settings.public_verify_base_url.rstrip('/')}/{value.public_token}"
         if value.public_token

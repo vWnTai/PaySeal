@@ -9,7 +9,7 @@ import { LoadingButton } from "@/components/LoadingButton";
 import { useSession } from "@/components/SessionProvider";
 import { api, session } from "@/lib/api";
 import { useApiQuery } from "@/lib/useApiQuery";
-import { operationTone, verificationLabels } from "@/lib/operations";
+import { operationTone, showVerificationStatus, verificationLabels } from "@/lib/operations";
 import type { BusinessVerification, Organization } from "@/types";
 
 export default function VerificationPage() {
@@ -72,9 +72,11 @@ export default function VerificationPage() {
               Xét duyệt thủ công bởi PaySeal, không phải chứng nhận từ cơ quan nhà nước.
             </p>
           </div>
-          <span className={"badge " + operationTone(status)}>
-            {verificationLabels[status] || status}
-          </span>
+          {showVerificationStatus(status) && (
+            <span className={"badge " + operationTone(status)}>
+              {verificationLabels[status] || status}
+            </span>
+          )}
         </div>
         <ol className="mt-6 grid gap-3 sm:grid-cols-3" aria-label="Quy trình xác minh">
           {["Chuẩn bị hồ sơ PDF", "Gửi và chờ xét duyệt", "Nhận kết quả / bổ sung"].map(

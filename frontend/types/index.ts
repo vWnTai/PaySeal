@@ -14,6 +14,9 @@ export type Payment = {
   created_at: string;
   approvals_required: number;
   approvals_completed: number;
+  approved_by: string[];
+  maker_id: string;
+  maker_name?: string | null;
   recent_mfa_required: boolean;
   public_url?: string | null;
 };
@@ -158,4 +161,53 @@ export type Collection = {
   expires_at: string;
   reconciled_at: string | null;
   created_at: string;
+};
+
+export type AlertSeverity = "critical" | "warning" | "info";
+
+export type Alert = {
+  id: string;
+  code: string;
+  group: "PROCESS" | "SECURITY";
+  severity: AlertSeverity;
+  title: string;
+  detail: string;
+  occurred_at: string;
+  payment_id: string | null;
+  invoice_reference: string | null;
+  user_id: string | null;
+  user_name: string | null;
+};
+
+export type AlertCounts = Record<AlertSeverity, number>;
+
+export type AlertsResponse = { counts: AlertCounts; alerts: Alert[] };
+
+export type ReportPerson = { id: string; name: string; email: string };
+type ReportTotal = { count: number; amount_minor: number };
+
+export type PaymentReport = {
+  organization: { id: string; name: string; tax_id: string };
+  totals: Record<"all" | "signed" | "in_progress" | "closed", ReportTotal>;
+  other_currency_count: number;
+  by_maker: ({ person: ReportPerson | null } & ReportTotal)[];
+  by_approver: ({ person: ReportPerson | null } & ReportTotal)[];
+  payments: {
+    id: string;
+    created_at: string;
+    invoice_reference: string;
+    beneficiary_name: string;
+    bank_code: string;
+    account_masked: string;
+    amount_minor: number;
+    currency: string;
+    status: string;
+    status_label: string;
+    maker: ReportPerson | null;
+    approvals: { person: ReportPerson | null; decision: string; at: string }[];
+    signed_by: ReportPerson | null;
+    signed_at: string | null;
+  }[];
+  alerts: Alert[];
+  alert_counts: AlertCounts;
 };

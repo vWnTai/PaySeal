@@ -10,7 +10,7 @@ import { useApiQuery } from "@/lib/useApiQuery";
 import { LoadingButton } from "@/components/LoadingButton";
 import { useSession } from "@/components/SessionProvider";
 import type { Organization } from "@/types";
-import { verificationLabels, operationTone } from "@/lib/operations";
+import { verificationLabels, operationTone, showVerificationStatus } from "@/lib/operations";
 
 export default function OrganizationPage() {
   const [organizationId, setOrganizationId] = useState("");
@@ -65,14 +65,16 @@ export default function OrganizationPage() {
                   <h2 className="mt-1 text-2xl font-bold text-slate-900">{item.name}</h2>
                 </div>
               </div>
-              <p
-                className={
-                  "mt-5 rounded-xl border p-3 text-sm font-medium " +
-                  operationTone(item.verification_status || "UNVERIFIED")
-                }
-              >
-                {verificationLabels[item.verification_status || "UNVERIFIED"]}
-              </p>
+              {showVerificationStatus(item.verification_status) && (
+                <p
+                  className={
+                    "mt-5 rounded-xl border p-3 text-sm font-medium " +
+                    operationTone(item.verification_status || "UNVERIFIED")
+                  }
+                >
+                  {verificationLabels[item.verification_status || "UNVERIFIED"]}
+                </p>
+              )}
               {item.verification_valid_until && (
                 <p className="hint">
                   Hiệu lực xét duyệt đến{" "}

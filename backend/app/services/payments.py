@@ -11,6 +11,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.errors import InvalidMfaCode
 from app.crypto.canonical import canonicalize, sha256_hex
 from app.crypto.jws import sign_compact
 from app.models.entities import (
@@ -153,7 +154,7 @@ def _verify_recent_mfa(user: User, code: str | None) -> None:
         raise HTTPException(403, "Recent MFA verification required")
     secret = encryption_service().decrypt(user.mfa_secret_ciphertext, context=b"payseal-mfa-v1")
     if not pyotp.TOTP(secret).verify(code, valid_window=1):
-        raise HTTPException(401, "Invalid MFA code")
+        raise InvalidMfaCode(user.id)
     user.mfa_verified_at = now
 
 
